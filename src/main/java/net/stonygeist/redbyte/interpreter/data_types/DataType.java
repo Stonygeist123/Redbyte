@@ -13,7 +13,7 @@ import java.util.List;
 public abstract class DataType {
     public static final TypeSymbol TYPE = new TypeSymbol("any", Component.translatable("interpreter.redbyte.types.any"));
     @NotNull
-    private final TypeSymbol type;
+    protected final TypeSymbol type;
 
     public DataType(@NotNull TypeSymbol type) {
         this.type = type;

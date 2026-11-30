@@ -16,6 +16,7 @@ public class TypeSymbol extends Symbol {
     private final Component docsName;
     private final @Nullable TypeSymbol elementType;
     private final @NotNull Members members;
+    private static final Map<TypeSymbol, TypeSymbol> listTypeCache = new HashMap<>();
 
     public TypeSymbol(String name, Component docsName) {
         this(name, null, docsName, null);
@@ -25,7 +26,7 @@ public class TypeSymbol extends Symbol {
         this(name, superType, docsName, null);
     }
 
-    private TypeSymbol(String name, @Nullable TypeSymbol superType, Component docsName, @Nullable TypeSymbol elementType) {
+    public TypeSymbol(String name, @Nullable TypeSymbol superType, Component docsName, @Nullable TypeSymbol elementType) {
         this(name, superType, docsName, elementType, new Members());
     }
 
@@ -39,23 +40,21 @@ public class TypeSymbol extends Symbol {
 
     @Override
     public boolean equals(Object obj) {
-        if (!(obj instanceof TypeSymbol t) || isList() != t.isList())
+        if (!(obj instanceof TypeSymbol t) || (elementType == null) == (t.elementType != null))
             return false;
-        if (isList()) {
-            assert elementType != null && t.elementType != null;
+        if (elementType != null)
             return elementType.equals(t.elementType) || t.elementType.name.equals(NothingDataType.TYPE.name);
-        }
         return name.equals(t.name) || equals(t.superType);
     }
 
     public int hashCode() {
-        return Objects.hash(name, isList());
+        return Objects.hash(name, elementType != null);
     }
 
     public boolean isAssignableFrom(TypeSymbol other) {
         if (name.equals(DataType.TYPE.name))
             return true;
-        if (isList() != other.isList())
+        if ((elementType == null) == (other.elementType != null))
             return false;
         for (TypeSymbol type = other; type != null; type = type.superType)
             if (type.name.equals(name))
@@ -77,11 +76,7 @@ public class TypeSymbol extends Symbol {
         members.methods.addAll(List.of(methods));
     }
 
-
     public Map<PropertySymbol, Function<DataType, DataType>> getProperties() {
-        if (isList())
-            return ListType.TYPE.getProperties();
-
         Map<PropertySymbol, Function<DataType, DataType>> result = new LinkedHashMap<>();
         if (superType != null)
             result.putAll(superType.getProperties());
@@ -94,16 +89,20 @@ public class TypeSymbol extends Symbol {
     }
 
     public List<MethodSymbol> getMethods() {
-        if (isList())
-            return ListType.TYPE.getMethods();
-
         List<MethodSymbol> result = new ArrayList<>();
         if (superType != null)
             result.addAll(superType.getMethods());
-        for (MethodSymbol method : declared().methods) {
-            result.removeIf(m -> m.name.equals(method.name) && m.parameters.equals(method.parameters));
-            result.add(method);
-        }
+
+        if (elementType != null)
+            listTypeCache.get(elementType).declared().methods.forEach(method -> {
+                result.removeIf(m -> m.name.equals(method.name) && m.parameters.equals(method.parameters));
+                result.add(method);
+            });
+        else
+            declared().methods.forEach(method -> {
+                result.removeIf(m -> m.name.equals(method.name) && m.parameters.equals(method.parameters));
+                result.add(method);
+            });
         return result;
     }
 
@@ -118,27 +117,24 @@ public class TypeSymbol extends Symbol {
         return members;
     }
 
-    private static final class Members {
-        private final Map<PropertySymbol, Function<DataType, DataType>> properties = new LinkedHashMap<>();
-        private final List<MethodSymbol> methods = new ArrayList<>();
-        private @Nullable Consumer<TypeSymbol> declarations;
-    }
-
     public static @NotNull TypeSymbol listOf(@NotNull TypeSymbol elementType) {
-        return new TypeSymbol("list", null, elementType.docsName.copy().append("[]"), elementType);
+        if (listTypeCache.containsKey(elementType))
+            return listTypeCache.get(elementType);
+        TypeSymbol listType = new TypeSymbol("list", null, elementType.docsName.copy().append("[]"), elementType);
+        ListType.declareMembers(listType);
+        listTypeCache.put(elementType, listType);
+        return listType;
     }
 
     public TypeSymbol getBase() {
-        return new TypeSymbol(elementType == null ? name : elementType.name, superType, docsName, null, members);
+        return elementType == null
+                ? new TypeSymbol(name, superType, docsName, null, members)
+                : new TypeSymbol(elementType.name, superType, docsName, elementType.elementType, members);
     }
 
     @Override
     public String toString() {
-        return isList() ? elementType + "[]" : name;
-    }
-
-    public boolean isList() {
-        return elementType != null;
+        return elementType == null ? name : elementType + "[]";
     }
 
     public Component getDocsName() {
@@ -147,5 +143,11 @@ public class TypeSymbol extends Symbol {
 
     public @Nullable TypeSymbol getElementType() {
         return elementType;
+    }
+
+    private static final class Members {
+        private final Map<PropertySymbol, Function<DataType, DataType>> properties = new LinkedHashMap<>();
+        private final List<MethodSymbol> methods = new ArrayList<>();
+        private @Nullable Consumer<TypeSymbol> declarations;
     }
 }
