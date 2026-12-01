@@ -15,4 +15,9 @@ public final class BooleanType extends PrimitiveType {
     public boolean getValue() {
         return value;
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof BooleanType o && o.value == value;
+    }
 }

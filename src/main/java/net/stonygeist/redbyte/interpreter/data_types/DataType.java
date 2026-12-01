@@ -28,7 +28,5 @@ public abstract class DataType {
     }
 
     @Override
-    public boolean equals(Object obj) {
-        return obj instanceof DataType d ? d.type.equals(type) : super.equals(obj);
-    }
+    public abstract boolean equals(Object obj);
 }

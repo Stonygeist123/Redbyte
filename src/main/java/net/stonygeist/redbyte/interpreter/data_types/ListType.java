@@ -67,8 +67,25 @@ public final class ListType extends DataType {
                     new MethodSymbol("isEmpty", ImmutableList.of(),
                             BooleanType.TYPE, (ev, robo, object, args)
                             -> new BooleanType(((ListType) object).getValue().isEmpty()),
-                            Component.translatable("docs.redbyte.description.functions.list.isEmpty"))
+                            Component.translatable("docs.redbyte.description.functions.list.isEmpty")),
+                    new MethodSymbol("has", ImmutableList.of(self.getElementType()),
+                            BooleanType.TYPE, (ev, robo, object, args)
+                            -> new BooleanType(((ListType) object).getValue().contains(args[0])),
+                            Component.translatable("docs.redbyte.description.functions.list.has")),
+                    new MethodSymbol("indexOf", ImmutableList.of(self.getElementType()),
+                            NumberType.TYPE, (ev, robo, object, args)
+                            -> new NumberType(((ListType) object).getValue().indexOf(args[0])),
+                            Component.translatable("docs.redbyte.description.functions.list.indexOf")),
+                    new MethodSymbol("last", ImmutableList.of(),
+                            self.getBase(), (ev, robo, object, args)
+                            -> ((ListType) object).getValue().getLast(),
+                            Component.translatable("docs.redbyte.description.functions.list.last"))
             );
         });
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof ListType o && o.getValue().size() == getValue().size() && o.getValue().equals(getValue());
     }
 }

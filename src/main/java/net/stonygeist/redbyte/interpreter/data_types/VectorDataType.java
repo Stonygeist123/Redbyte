@@ -43,4 +43,9 @@ public class VectorDataType extends DataType {
                             Component.translatable("docs.redbyte.description.functions.vector.look_at")));
         });
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof VectorDataType o && o.getVector().equals(getVector());
+    }
 }
