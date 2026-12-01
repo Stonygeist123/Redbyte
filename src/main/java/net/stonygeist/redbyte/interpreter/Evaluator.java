@@ -8,6 +8,7 @@ import net.stonygeist.redbyte.interpreter.analysis.nodes.TokenKind;
 import net.stonygeist.redbyte.interpreter.binder.expr.*;
 import net.stonygeist.redbyte.interpreter.binder.stmt.*;
 import net.stonygeist.redbyte.interpreter.data_types.DataType;
+import net.stonygeist.redbyte.interpreter.data_types.ListType;
 import net.stonygeist.redbyte.interpreter.data_types.NothingDataType;
 import net.stonygeist.redbyte.interpreter.data_types.RoboDataType;
 import net.stonygeist.redbyte.interpreter.data_types.primitives.BooleanType;
@@ -144,9 +145,28 @@ public final class Evaluator {
                         if (left instanceof NumberType l && right instanceof NumberType r)
                             yield new NumberType(l.getValue() * r.getValue());
                     case Slash: {
-                        if (left instanceof NumberType l && right instanceof NumberType r)
+                        if (left instanceof NumberType l && right instanceof NumberType r) {
+                            if (r.getValue() == 0)
+                                throw new EvaluationError(Component.translatable("runtime.redbyte.error.division_by_zero"), binaryExpr.right().span());
                             yield new NumberType(l.getValue() / r.getValue());
+                        }
                     }
+                    case Modulo:
+                        if (left instanceof NumberType l && right instanceof NumberType r) {
+                            if (r.getValue() == 0)
+                                throw new EvaluationError(Component.translatable("runtime.redbyte.error.modulo_by_zero"), binaryExpr.right().span());
+                            else if (l.getValue() != Math.ceil(l.getValue()))
+                                throw new EvaluationError(Component.translatable("runtime.redbyte.error.modulo_float"), binaryExpr.left().span());
+                            else if (r.getValue() != Math.ceil(r.getValue()))
+                                throw new EvaluationError(Component.translatable("runtime.redbyte.error.modulo_float"), binaryExpr.right().span());
+                            yield new NumberType(l.getValue() % r.getValue());
+                        }
+                    case Power:
+                        if (left instanceof NumberType l && right instanceof NumberType r) {
+                            if (l.getValue() == 0 && r.getValue() == 0)
+                                throw new EvaluationError(Component.translatable("runtime.redbyte.error.zero_power_zero"), binaryExpr.span());
+                            yield new NumberType((float) Math.pow(l.getValue(), r.getValue()));
+                        }
                     case EqualsEquals: {
                         yield new BooleanType(equalsPrimitives(left, right));
                     }
@@ -188,13 +208,34 @@ public final class Evaluator {
                 variables.put(assignExpr.variable(), value);
                 yield value;
             }
+            case BoundIndexAssignExpr indexAssignExpr -> {
+                DataType base = evaluateExpr(indexAssignExpr.base(), robo);
+                DataType index = evaluateExpr(indexAssignExpr.index(), robo);
+                DataType value = evaluateExpr(indexAssignExpr.value(), robo);
+                if (base instanceof ListType l && index instanceof NumberType i) {
+                    l.getValue().set(checkedIndex(l, i, indexAssignExpr.index().span()), value);
+                    yield value;
+                }
+
+                throw new RuntimeException("Base is not a list or index is not a number.");
+            }
             case BoundRoboExpr ignored -> new RoboDataType(getRoboEntity());
+            case BoundListExpr listExpr ->
+                    new ListType(listExpr.items().stream().map(i -> evaluateExpr(i, robo)).toList(), listExpr.getType().getElementType());
+            case BoundIndexExpr indexExpr -> {
+                DataType base = evaluateExpr(indexExpr.base(), robo);
+                DataType index = evaluateExpr(indexExpr.index(), robo);
+                if (base instanceof ListType l && index instanceof NumberType i)
+                    yield l.getValue().get(checkedIndex(l, i, indexExpr.index().span()));
+
+                throw new RuntimeException("Base is not a list or index is not a number.");
+            }
             case BoundCallExpr callExpr -> {
                 DataType[] args = callExpr.args().stream().map(a -> evaluateExpr(a, robo)).toArray(DataType[]::new);
                 FunctionSymbol function = callExpr.function();
                 for (int i = 0; i < args.length; ++i) {
                     Object arg = args[i];
-                    if (arg instanceof NothingDataType && !function.parameters.get(i).equals(DataType.class))
+                    if (arg instanceof NothingDataType && !function.parameters.get(i).equals(DataType.TYPE))
                         throw new EvaluationError(Component.translatable("runtime.redbyte.error.value_not_existing"), callExpr.args().get(i).span());
                 }
 
@@ -218,7 +259,7 @@ public final class Evaluator {
                 MethodSymbol method = methodExpr.method();
                 for (int i = 0; i < args.length; ++i) {
                     Object arg = args[i];
-                    if (arg instanceof NothingDataType && !method.parameters.get(i).equals(DataType.class))
+                    if (arg instanceof NothingDataType && !method.parameters.get(i).equals(DataType.TYPE))
                         throw new EvaluationError(Component.translatable("runtime.redbyte.error.value_not_existing"), methodExpr.args().get(i).span());
                 }
 
@@ -285,5 +326,13 @@ public final class Evaluator {
             case TextType c1 when b instanceof TextType c2 -> c1.getValue().equals(c2.getValue());
             default -> throw new RuntimeException();
         };
+    }
+
+    private int checkedIndex(ListType list, NumberType index, TextSpan span) {
+        if (index.getValue() < 0 || index.getValue() >= list.getValue().size())
+            throw new EvaluationError(Component.translatable("runtime.redbyte.error.index_out_of_bounds"), span);
+        if (Math.floor(index.getValue()) != index.getValue())
+            throw new EvaluationError(Component.translatable("runtime.redbyte.error.index_must_be_int"), span);
+        return (int) index.getValue();
     }
 }

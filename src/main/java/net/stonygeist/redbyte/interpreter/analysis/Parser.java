@@ -9,10 +9,9 @@ import net.stonygeist.redbyte.interpreter.analysis.nodes.stmt.*;
 import net.stonygeist.redbyte.interpreter.diagnostics.Diagnostic;
 import net.stonygeist.redbyte.interpreter.diagnostics.DiagnosticBag;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 public class Parser {
     private final Token[] tokens;
@@ -20,7 +19,7 @@ public class Parser {
     private final DiagnosticBag diagnostics = new DiagnosticBag();
 
     public Parser(Token[] tokens, List<Diagnostic> diagnostics) {
-        this.tokens = Arrays.stream(tokens).filter(t -> t.kind != TokenKind.Whitespace).toArray(Token[]::new);
+        this.tokens = Arrays.stream(tokens).filter(t -> t.kind != TokenKind.Whitespace && t.kind != TokenKind.Comment).toArray(Token[]::new);
         this.diagnostics.addAll(diagnostics);
     }
 
@@ -119,6 +118,29 @@ public class Parser {
                     ++current;
                 yield new GroupExpr(token, expr, rParen);
             }
+            case LBracket -> {
+                Token rBracket = getCurrent();
+                List<Map.Entry<@NotNull Expr, @Nullable Token>> items = new ArrayList<>();
+                while (rBracket.kind != TokenKind.RBrace && rBracket.kind != TokenKind.Eof) {
+                    Expr expr = parseExpr(0);
+                    @Nullable Token comma = getCurrent();
+                    if (comma.kind == TokenKind.Comma) {
+                        items.add(new AbstractMap.SimpleEntry<>(expr, comma));
+                        ++current;
+                        rBracket = getCurrent();
+                    } else {
+                        items.add(new AbstractMap.SimpleEntry<>(expr, null));
+                        rBracket = getCurrent();
+                        break;
+                    }
+                }
+
+                if (rBracket.kind != TokenKind.RBracket)
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_character", "']'", rBracket.lexeme), rBracket.span()));
+                else
+                    ++current;
+                yield new ListExpr(token, items, rBracket);
+            }
             case Plus, Minus, Bang -> new UnaryExpr(parseExpr(Miscellaneous.unaryPrecedence), token);
             default -> {
                 diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_expression"), token.span()));
@@ -178,11 +200,25 @@ public class Parser {
                 diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_name"), getCurrent().span()));
                 return expr;
             }
-        } else if (expr instanceof NameExpr nameExpr) {
-            if (token.kind == TokenKind.Equals) {
+        } else if (token.kind == TokenKind.LBracket) {
+            ++current;
+            Expr index = parseExpr(0);
+            Token rBracket = getCurrent();
+            if (rBracket.kind != TokenKind.RBracket)
+                diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_character", "']'", rBracket.lexeme), rBracket.span()));
+            else
+                ++current;
+            expr = new IndexExpr(expr, token, index, rBracket);
+        } else if (token.kind == TokenKind.Equals) {
+            if (expr instanceof NameExpr nameExpr) {
                 ++current;
                 return new AssignExpr(nameExpr.name, token, parseExpr(0));
-            } else if (token.kind == TokenKind.LParen) {
+            } else if (expr instanceof IndexExpr indexExpr) {
+                ++current;
+                return new IndexAssignExpr(indexExpr, token, parseExpr(0));
+            }
+        } else if (expr instanceof NameExpr nameExpr) {
+            if (token.kind == TokenKind.LParen) {
                 ++current;
                 List<Expr> args = new ArrayList<>();
                 boolean needsArg = false;

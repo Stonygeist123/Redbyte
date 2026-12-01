@@ -1,15 +1,7 @@
 package net.stonygeist.redbyte.interpreter.data_types.primitives;
 
 import net.minecraft.network.chat.Component;
-import net.stonygeist.redbyte.interpreter.data_types.DataType;
-import net.stonygeist.redbyte.interpreter.symbols.MethodSymbol;
-import net.stonygeist.redbyte.interpreter.symbols.PropertySymbol;
 import net.stonygeist.redbyte.interpreter.symbols.TypeSymbol;
-
-import java.util.Hashtable;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
 
 public final class BooleanType extends PrimitiveType {
     public static final TypeSymbol TYPE = new TypeSymbol("boolean", Component.translatable("interpreter.redbyte.types.boolean"));
@@ -24,6 +16,8 @@ public final class BooleanType extends PrimitiveType {
         return value;
     }
 
-    public static final Map<PropertySymbol, Function<BooleanType, DataType>> properties = new Hashtable<>();
-    public static final List<MethodSymbol> methods = List.of();
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof BooleanType o && o.value == value;
+    }
 }

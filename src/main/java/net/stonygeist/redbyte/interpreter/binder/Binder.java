@@ -10,16 +10,14 @@ import net.stonygeist.redbyte.interpreter.analysis.nodes.stmt.*;
 import net.stonygeist.redbyte.interpreter.binder.expr.*;
 import net.stonygeist.redbyte.interpreter.binder.stmt.*;
 import net.stonygeist.redbyte.interpreter.data_types.DataType;
+import net.stonygeist.redbyte.interpreter.data_types.NothingDataType;
 import net.stonygeist.redbyte.interpreter.data_types.primitives.BooleanType;
 import net.stonygeist.redbyte.interpreter.data_types.primitives.NumberType;
 import net.stonygeist.redbyte.interpreter.data_types.primitives.PrimitiveType;
 import net.stonygeist.redbyte.interpreter.data_types.primitives.TextType;
 import net.stonygeist.redbyte.interpreter.diagnostics.Diagnostic;
 import net.stonygeist.redbyte.interpreter.diagnostics.DiagnosticBag;
-import net.stonygeist.redbyte.interpreter.symbols.FunctionSymbol;
-import net.stonygeist.redbyte.interpreter.symbols.MethodSymbol;
-import net.stonygeist.redbyte.interpreter.symbols.PropertySymbol;
-import net.stonygeist.redbyte.interpreter.symbols.VariableSymbol;
+import net.stonygeist.redbyte.interpreter.symbols.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -54,8 +52,8 @@ public final class Binder {
             }
             case IfStmt ifStmt -> {
                 BoundExpr condition = bindExpr(ifStmt.condition);
-                if (!condition.getType().equals(BooleanType.class))
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", BooleanType.TYPE.toString(), DataType.getTypeSymbol(condition.getType()).getDocsName()), ifStmt.condition.span()));
+                if (!condition.getType().equals(BooleanType.TYPE))
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", BooleanType.TYPE.getDocsName(), condition.getType().getDocsName()), ifStmt.condition.span()));
 
                 _scope = new BoundScope(_scope);
                 BoundStmt thenStmt = bindStmt(ifStmt.thenStmt);
@@ -71,8 +69,8 @@ public final class Binder {
             }
             case OnceStmt onceStmt -> {
                 BoundExpr condition = bindExpr(onceStmt.condition);
-                if (!condition.getType().equals(BooleanType.class))
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", BooleanType.TYPE.toString(), DataType.getTypeSymbol(condition.getType()).getDocsName()), onceStmt.condition.span()));
+                if (!condition.getType().equals(BooleanType.TYPE))
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", BooleanType.TYPE.toString(), condition.getType().getDocsName()), onceStmt.condition.span()));
 
                 _scope = new BoundScope(_scope);
                 BoundStmt thenStmt = bindStmt(onceStmt.stmt);
@@ -81,8 +79,8 @@ public final class Binder {
             }
             case WhileStmt whileStmt -> {
                 BoundExpr condition = bindExpr(whileStmt.condition);
-                if (!condition.getType().equals(BooleanType.class))
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", BooleanType.TYPE.toString(), DataType.getTypeSymbol(condition.getType()).getDocsName()), whileStmt.condition.span()));
+                if (!condition.getType().equals(BooleanType.TYPE))
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", BooleanType.TYPE.toString(), condition.getType().getDocsName()), whileStmt.condition.span()));
 
                 _scope = new BoundScope(_scope);
                 BoundStmt thenStmt = bindStmt(whileStmt.stmt);
@@ -91,8 +89,8 @@ public final class Binder {
             }
             case AlwaysStmt alwaysStmt -> {
                 BoundExpr condition = bindExpr(alwaysStmt.condition);
-                if (!condition.getType().equals(BooleanType.class))
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", BooleanType.TYPE.toString(), DataType.getTypeSymbol(condition.getType()).getDocsName()), alwaysStmt.condition.span()));
+                if (!condition.getType().equals(BooleanType.TYPE))
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", BooleanType.TYPE.toString(), condition.getType().getDocsName()), alwaysStmt.condition.span()));
 
                 _scope = new BoundScope(_scope);
                 BoundStmt thenStmt = bindStmt(alwaysStmt.stmt);
@@ -101,8 +99,8 @@ public final class Binder {
             }
             case LoopStmt loopStmt -> {
                 BoundExpr count = bindExpr(loopStmt.count);
-                if (!count.getType().equals(NumberType.class))
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", NumberType.TYPE.toString(), DataType.getTypeSymbol(count.getType()).getDocsName()), loopStmt.count.span()));
+                if (!count.getType().equals(NumberType.TYPE))
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", NumberType.TYPE.toString(), count.getType().getDocsName()), loopStmt.count.span()));
 
                 _scope = new BoundScope(_scope);
                 BoundStmt thenStmt = bindStmt(loopStmt.stmt);
@@ -132,7 +130,7 @@ public final class Binder {
                 BoundExpr operand = bindExpr(unaryExpr.operand);
                 BoundOperator.BoundUnaryOperator operator = BoundOperator.BoundUnaryOperator.bind(unaryExpr.op.kind, operand.getType());
                 if (operator == null) {
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.invalid_unary_operator", unaryExpr.op.lexeme, DataType.getTypeSymbol(operand.getType()).getDocsName()), unaryExpr.span()));
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.invalid_unary_operator", unaryExpr.op.lexeme, operand.getType().getDocsName()), unaryExpr.span()));
                     yield new BoundErrorExpr(unaryExpr.span());
                 }
 
@@ -143,7 +141,7 @@ public final class Binder {
                 BoundExpr right = bindExpr(binaryExpr.right);
                 BoundOperator.BoundBinaryOperator operator = BoundOperator.BoundBinaryOperator.bind(binaryExpr.op.kind, left.getType(), right.getType());
                 if (operator == null) {
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.invalid_binary_operator", binaryExpr.op.lexeme, DataType.getTypeSymbol(left.getType()).getDocsName(), DataType.getTypeSymbol(right.getType()).getDocsName()), binaryExpr.span()));
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.invalid_binary_operator", binaryExpr.op.lexeme, left.getType().getDocsName(), right.getType().getDocsName()), binaryExpr.span()));
                     yield new BoundErrorExpr(binaryExpr.span());
                 }
 
@@ -152,7 +150,7 @@ public final class Binder {
             case GroupExpr groupExpr -> new BoundGroupExpr(bindExpr(groupExpr.expr), groupExpr.span());
             case NameExpr nameExpr -> {
                 String name = nameExpr.name.lexeme.toLowerCase();
-                VariableSymbol variable = _scope.getSymbolTable().get(name);
+                VariableSymbol variable = _scope.lookup(name);
                 if (variable == null) {
                     diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.variable_not_found", name), nameExpr.name.span()));
                     yield new BoundErrorExpr(nameExpr.span());
@@ -163,18 +161,59 @@ public final class Binder {
             case AssignExpr assignExpr -> {
                 BoundExpr value = bindExpr(assignExpr.value);
                 String name = assignExpr.name.lexeme.toLowerCase();
-                VariableSymbol variable = _scope.getSymbolTable().get(name);
+                VariableSymbol variable = _scope.lookup(name);
                 if (variable == null) {
                     variable = new VariableSymbol(name, value.getType());
                     tryDeclareVar(variable);
                 } else if (!variable.type.equals(value.getType())) {
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", DataType.getTypeSymbol(variable.type).getDocsName(), DataType.getTypeSymbol(value.getType()).getDocsName()), assignExpr.value.span()));
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", variable.type.getDocsName(), value.getType().getDocsName()), assignExpr.value.span()));
                     yield new BoundErrorExpr(assignExpr.value.span());
                 }
 
                 yield new BoundAssignExpr(variable, value, assignExpr.span());
             }
+            case IndexAssignExpr indexAssignExpr -> {
+                BoundExpr base = bindExpr(indexAssignExpr.indexing.base);
+                BoundExpr index = bindExpr(indexAssignExpr.indexing.index);
+                BoundExpr value = bindExpr(indexAssignExpr.value);
+
+
+                if (base.getType().getElementType() != null) {
+                    checkIndexType(index);
+                    TypeSymbol elementType = base.getType().getElementType();
+                    assert elementType != null;
+                    if (!elementType.equals(value.getType()))
+                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_list_type", elementType.getDocsName(), value.getType().getDocsName()), value.span()));
+
+                    yield new BoundIndexAssignExpr(base, index, value, indexAssignExpr.span());
+                } else {
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_list", base.getType().getDocsName()), base.span()));
+                    yield new BoundErrorExpr(indexAssignExpr.span());
+                }
+            }
             case RoboExpr roboExpr -> new BoundRoboExpr(roboExpr.span());
+            case ListExpr listExpr -> {
+                if (listExpr.items.isEmpty())
+                    yield new BoundListExpr(List.of(), listExpr.span(), NothingDataType.TYPE);
+
+                List<BoundExpr> items = listExpr.items.stream().map(i -> bindExpr(i.getKey())).toList();
+                TypeSymbol listItemType = items.getFirst().getType();
+                for (BoundExpr i : items)
+                    if (!listItemType.equals(i.getType()))
+                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_list_type", listItemType.getDocsName(), i.getType().getDocsName()), i.span()));
+                yield new BoundListExpr(items, listExpr.span(), listItemType);
+            }
+            case IndexExpr indexExpr -> {
+                BoundExpr base = bindExpr(indexExpr.base);
+                BoundExpr index = bindExpr(indexExpr.index);
+                if (base.getType().getElementType() != null) {
+                    checkIndexType(index);
+                    yield new BoundIndexExpr(base, index, indexExpr.span());
+                } else {
+                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_list", base.getType().getDocsName()), base.span()));
+                    yield new BoundErrorExpr(indexExpr.span());
+                }
+            }
             case CallExpr callExpr -> {
                 String name = callExpr.name.lexeme.toLowerCase();
                 ImmutableList<BoundExpr> args = Arrays.stream(callExpr.args).map(this::bindExpr).collect(ImmutableList.toImmutableList());
@@ -200,18 +239,13 @@ public final class Binder {
 
                 for (int i = 0; i < Math.min(args.size(), function.parameters.size()); ++i)
                     if (!function.parameters.get(i).isAssignableFrom(args.get(i).getType()))
-                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", DataType.getTypeSymbol(function.parameters.get(i)).getDocsName(), DataType.getTypeSymbol(args.get(i).getType()).getDocsName()), callExpr.args[i].span()));
+                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", function.parameters.get(i).getDocsName(), args.get(i).getType().getDocsName()), callExpr.args[i].span()));
                 yield new BoundCallExpr(function, args, callExpr.span());
             }
             case PropertyExpr propertyExpr -> {
                 BoundExpr object = bindExpr(propertyExpr.object);
-                if (PrimitiveType.class.isAssignableFrom(object.getType())) {
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.primitive_not_allowed"), propertyExpr.object.span()));
-                    yield new BoundErrorExpr(propertyExpr.object.span());
-                }
-
                 String propertyName = propertyExpr.property.lexeme.toLowerCase();
-                Optional<Map.Entry<PropertySymbol, Function<DataType, DataType>>> property = DataType.getProperties(object.getType()).entrySet().stream().filter(p -> p.getKey().name.equals(propertyName)).findFirst();
+                Optional<Map.Entry<PropertySymbol, Function<DataType, DataType>>> property = object.getType().getProperties().entrySet().stream().filter(p -> p.getKey().name.equals(propertyName)).findFirst();
                 if (property.isEmpty()) {
                     diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.property_not_existing", propertyName.toLowerCase()), propertyExpr.property.span()));
                     yield new BoundErrorExpr(propertyExpr.property.span());
@@ -221,19 +255,14 @@ public final class Binder {
             }
             case MethodExpr methodExpr -> {
                 BoundExpr object = bindExpr(methodExpr.object);
-                if (PrimitiveType.class.isAssignableFrom(object.getType())) {
-                    diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.primitive_not_allowed"), methodExpr.object.span()));
-                    yield new BoundErrorExpr(methodExpr.object.span());
-                }
-
                 String name = methodExpr.method.lexeme.toLowerCase();
                 ImmutableList<BoundExpr> args = Arrays.stream(methodExpr.args).map(this::bindExpr).collect(ImmutableList.toImmutableList());
-                List<MethodSymbol> methods = DataType.getMethods(object.getType());
+                List<MethodSymbol> methods = object.getType().getMethods();
                 Map.Entry<MethodSymbol, Boolean> functionResult = Miscellaneous.getFunction(methods, name, args.stream().map(BoundExpr::getType).toList());
                 MethodSymbol method = functionResult.getKey();
                 if (method == null) {
                     if (functionResult.getValue())
-                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.function_not_found_multiple", name), methodExpr.method.span()));
+                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.method_not_found", name), methodExpr.method.span()));
                     else
                         diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.function_not_found", name), methodExpr.method.span()));
                     yield new BoundErrorExpr(methodExpr.method.span());
@@ -251,7 +280,7 @@ public final class Binder {
 
                 for (int i = 0; i < Math.min(args.size(), method.parameters.size()); i++)
                     if (!method.parameters.get(i).isAssignableFrom(args.get(i).getType()))
-                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", DataType.getTypeSymbol(method.parameters.get(i)).getDocsName(), DataType.getTypeSymbol(args.get(i).getType())), methodExpr.args[i].span()));
+                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", method.parameters.get(i).getDocsName(), args.get(i).getType()), methodExpr.args[i].span()));
                 yield new BoundMethodExpr(object, method, args, methodExpr.span());
             }
             default -> throw new RuntimeException("Unexpected expression.");
@@ -259,10 +288,13 @@ public final class Binder {
     }
 
     public void tryDeclareVar(VariableSymbol variable) {
-        if (_scope.getSymbolTable().containsKey(variable.name))
-            return;
+        _scope.declare(variable);
+    }
 
-        _scope.getSymbolTable().put(variable.name, variable);
+    private void checkIndexType(BoundExpr index) {
+        TypeSymbol indexType = NumberType.TYPE;
+        if (!indexType.equals(index.getType()))
+            diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.expected_type", indexType.getDocsName(), index.getType().getDocsName()), index.span()));
     }
 
     public DiagnosticBag getDiagnostics() {
