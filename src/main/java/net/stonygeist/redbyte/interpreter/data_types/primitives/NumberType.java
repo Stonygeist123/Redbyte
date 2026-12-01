@@ -30,4 +30,9 @@ public final class NumberType extends PrimitiveType {
                 (ev, robo, object, args) -> new NumberType(Math.round(((NumberType) object).getValue())),
                 Component.translatable("docs.redbyte.description.functions.number.round"))));
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof NumberType o && o.value == value;
+    }
 }

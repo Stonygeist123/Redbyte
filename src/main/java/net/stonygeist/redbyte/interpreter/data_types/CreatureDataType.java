@@ -18,7 +18,7 @@ public class CreatureDataType<T extends LivingEntity> extends EntityDataType<T> 
     public CreatureDataType(@NotNull TypeSymbol type, T entity) {
         super(type, entity);
     }
-    
+
     static {
         TYPE.declareMembers(self -> {
             self.addProperty(new PropertySymbol("health", NumberType.TYPE,
@@ -59,5 +59,10 @@ public class CreatureDataType<T extends LivingEntity> extends EntityDataType<T> 
                             },
                             Component.translatable("docs.redbyte.description.functions.creature.look_at")));
         });
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof CreatureDataType<?> o && o.getEntity().getUUID().equals(getEntity().getUUID());
     }
 }

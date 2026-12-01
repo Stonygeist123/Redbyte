@@ -178,7 +178,7 @@ public final class Binder {
                 BoundExpr value = bindExpr(indexAssignExpr.value);
 
 
-                if (base.getType().isList()) {
+                if (base.getType().getElementType() != null) {
                     checkIndexType(index);
                     TypeSymbol elementType = base.getType().getElementType();
                     assert elementType != null;
@@ -206,7 +206,7 @@ public final class Binder {
             case IndexExpr indexExpr -> {
                 BoundExpr base = bindExpr(indexExpr.base);
                 BoundExpr index = bindExpr(indexExpr.index);
-                if (base.getType().isList()) {
+                if (base.getType().getElementType() != null) {
                     checkIndexType(index);
                     yield new BoundIndexExpr(base, index, indexExpr.span());
                 } else {
@@ -262,7 +262,7 @@ public final class Binder {
                 MethodSymbol method = functionResult.getKey();
                 if (method == null) {
                     if (functionResult.getValue())
-                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.function_not_found_multiple", name), methodExpr.method.span()));
+                        diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.method_not_found", name), methodExpr.method.span()));
                     else
                         diagnostics.add(new Diagnostic(Component.translatable("interpreter.redbyte.diagnostics.function_not_found", name), methodExpr.method.span()));
                     yield new BoundErrorExpr(methodExpr.method.span());
@@ -286,16 +286,6 @@ public final class Binder {
             default -> throw new RuntimeException("Unexpected expression.");
         };
     }
-
-    private static boolean isAssignable(TypeSymbol target, BoundExpr value) {
-        TypeSymbol source = value.getType();
-        if (target.equals(source))
-            return true;
-
-        return target.isList() && source.isList()
-                && (source.getBase().equals(NothingDataType.TYPE) || target.getBase().equals(NothingDataType.TYPE));
-    }
-
 
     public void tryDeclareVar(VariableSymbol variable) {
         _scope.declare(variable);

@@ -9,4 +9,9 @@ public class NothingDataType extends DataType {
     public NothingDataType() {
         super(TYPE);
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        return false;
+    }
 }

@@ -13,6 +13,7 @@ import net.stonygeist.redbyte.interpreter.analysis.nodes.Node;
 import net.stonygeist.redbyte.interpreter.analysis.nodes.expr.Expr;
 import net.stonygeist.redbyte.interpreter.analysis.nodes.stmt.Stmt;
 import net.stonygeist.redbyte.interpreter.data_types.DataType;
+import net.stonygeist.redbyte.interpreter.data_types.ListType;
 import net.stonygeist.redbyte.interpreter.data_types.NothingDataType;
 import net.stonygeist.redbyte.interpreter.symbols.FunctionSymbol;
 import net.stonygeist.redbyte.interpreter.symbols.MethodSymbol;
@@ -225,7 +226,7 @@ public class RoboDocsScreen extends AbstractContainerScreen<RoboDocs> {
             if (methods.isEmpty() && properties.isEmpty())
                 continue;
             textY += font.lineHeight * 3;
-            Component typeName = type.getDocsName();
+            Component typeName = type.equals(ListType.TYPE) ? Component.translatable("docs.redbyte.title.list").append(" (").append(type.getDocsName()).append(")") : type.getDocsName();
             guiGraphics.drawString(font, typeName, startX, textY, 0xfffc0060);
             textY += font.lineHeight * 3;
             for (MethodSymbol method : methods)

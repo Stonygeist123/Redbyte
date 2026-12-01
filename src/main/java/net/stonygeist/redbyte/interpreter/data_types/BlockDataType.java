@@ -36,6 +36,18 @@ public class BlockDataType extends DataType {
         this.position = position;
     }
 
+    public @NotNull BlockState getBlockState() {
+        return blockState;
+    }
+
+    public @NotNull BlockPos getPosition() {
+        return position;
+    }
+
+    public @Nullable BlockEntity getBlockEntity() {
+        return blockEntity;
+    }
+
     static {
         TYPE.declareMembers(self -> {
             self.addProperty(new PropertySymbol("position", VectorDataType.TYPE, Component.translatable("docs.redbyte.description.properties.block.position")), x -> new VectorDataType(((BlockDataType) x).getPosition().getCenter()));
@@ -80,15 +92,8 @@ public class BlockDataType extends DataType {
         });
     }
 
-    public @NotNull BlockState getBlockState() {
-        return blockState;
-    }
-
-    public @NotNull BlockPos getPosition() {
-        return position;
-    }
-
-    public @Nullable BlockEntity getBlockEntity() {
-        return blockEntity;
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof BlockDataType o && o.getBlockState().equals(getBlockState()) && o.getPosition().equals(getPosition());
     }
 }

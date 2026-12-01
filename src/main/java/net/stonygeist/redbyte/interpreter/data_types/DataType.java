@@ -13,7 +13,7 @@ import java.util.List;
 public abstract class DataType {
     public static final TypeSymbol TYPE = new TypeSymbol("any", Component.translatable("interpreter.redbyte.types.any"));
     @NotNull
-    private final TypeSymbol type;
+    protected final TypeSymbol type;
 
     public DataType(@NotNull TypeSymbol type) {
         this.type = type;
@@ -28,7 +28,5 @@ public abstract class DataType {
     }
 
     @Override
-    public boolean equals(Object obj) {
-        return obj instanceof DataType d ? d.type.equals(type) : super.equals(obj);
-    }
+    public abstract boolean equals(Object obj);
 }
