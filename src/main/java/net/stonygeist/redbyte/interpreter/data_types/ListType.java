@@ -79,7 +79,12 @@ public final class ListType extends DataType {
                     new MethodSymbol("last", ImmutableList.of(),
                             self.getBase(), (ev, robo, object, args)
                             -> ((ListType) object).getValue().getLast(),
-                            Component.translatable("docs.redbyte.description.functions.list.last"))
+                            Component.translatable("docs.redbyte.description.functions.list.last")),
+                    new MethodSymbol("clear", ImmutableList.of(),
+                            NothingDataType.TYPE, (ev, robo, object, args) -> {
+                        ((ListType) object).getValue().clear();
+                        return new NothingDataType();
+                    }, Component.translatable("docs.redbyte.description.functions.list.clear"))
             );
         });
     }

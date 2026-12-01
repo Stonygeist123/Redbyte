@@ -115,6 +115,7 @@
   "docs.redbyte.description.functions.list.has": "Checks whether given list contains given value.",
   "docs.redbyte.description.functions.list.indexOf": "Returns the index of the first occurrence of the specified element in given list, or -1 if given list does not contain the element.",
   "docs.redbyte.description.functions.list.last": "Returns the last element of given list.",
+  "docs.redbyte.description.functions.list.clear": "Clears given list.",
   "docs.redbyte.description.properties.vector.x": "Returns the x value of given vector.",
   "docs.redbyte.description.properties.vector.y": "Returns the y value of given vector.",
   "docs.redbyte.description.properties.vector.z": "Returns the z value of given vector.",
