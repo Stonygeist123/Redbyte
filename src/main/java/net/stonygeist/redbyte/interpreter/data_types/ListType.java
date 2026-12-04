@@ -64,18 +64,18 @@ public final class ListType extends DataType {
 
                         return new ListType(((ListType) object).getValue().subList((int) from, (int) to), self.getElementType());
                     }, Component.translatable("docs.redbyte.description.functions.list.sub")),
-                    new MethodSymbol("isEmpty", ImmutableList.of(),
+                    new MethodSymbol("is_empty", ImmutableList.of(),
                             BooleanType.TYPE, (ev, robo, object, args)
                             -> new BooleanType(((ListType) object).getValue().isEmpty()),
-                            Component.translatable("docs.redbyte.description.functions.list.isEmpty")),
+                            Component.translatable("docs.redbyte.description.functions.list.is_empty")),
                     new MethodSymbol("has", ImmutableList.of(self.getElementType()),
                             BooleanType.TYPE, (ev, robo, object, args)
                             -> new BooleanType(((ListType) object).getValue().contains(args[0])),
                             Component.translatable("docs.redbyte.description.functions.list.has")),
-                    new MethodSymbol("indexOf", ImmutableList.of(self.getElementType()),
+                    new MethodSymbol("index_of", ImmutableList.of(self.getElementType()),
                             NumberType.TYPE, (ev, robo, object, args)
                             -> new NumberType(((ListType) object).getValue().indexOf(args[0])),
-                            Component.translatable("docs.redbyte.description.functions.list.indexOf")),
+                            Component.translatable("docs.redbyte.description.functions.list.index_of")),
                     new MethodSymbol("last", ImmutableList.of(),
                             self.getBase(), (ev, robo, object, args)
                             -> ((ListType) object).getValue().getLast(),

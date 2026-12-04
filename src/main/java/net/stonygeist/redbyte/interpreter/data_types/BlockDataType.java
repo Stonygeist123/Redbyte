@@ -56,8 +56,8 @@ public class BlockDataType extends DataType {
                             (ev, robo, object, args) -> {
                                 BlockPos blockPos = ((BlockDataType) object).position;
                                 if (robo.getEntity().level().isEmptyBlock(blockPos))
-                                    throw new Evaluator.CallEvaluationError(Component.translatable("runtime.redbyte.error.block_is_air"), null);
-
+                                    return new NothingDataType();
+                                
                                 if (blockPos.closerToCenterThan(robo.getEntity().position(), ROBO_RANGE)) {
                                     robo.addDestroyBlockGoalProp(blockPos);
                                     return new NothingDataType();

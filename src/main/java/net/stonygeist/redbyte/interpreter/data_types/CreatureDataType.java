@@ -50,7 +50,7 @@ public class CreatureDataType<T extends LivingEntity> extends EntityDataType<T> 
                         CreatureDataType<?> entity = (CreatureDataType<?>) object;
                         if (entity.getEntity() == null) return new BooleanType(false);
                         RoboEntity roboEntity = robo.getEntity();
-                        return new BooleanType(roboEntity.canAttack(entity.getEntity()) && roboEntity.isInRange(entity.getEntity()) && roboEntity.hasLineOfSight(entity.getEntity()));
+                        return new BooleanType(roboEntity.isInRange(entity.getEntity()) && roboEntity.hasLineOfSight(entity.getEntity()));
                     }, Component.translatable("docs.redbyte.description.functions.creature.can_attack")),
                     new MethodSymbol("look_at", ImmutableList.of(), NothingDataType.TYPE,
                             (ev, robo, object, args) -> {
